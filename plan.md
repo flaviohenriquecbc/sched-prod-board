@@ -8,13 +8,13 @@ what just broke and takes it.
 | flow | who | what happens |
 |------|-----|--------------|
 | `open-board` | on-call | opens the board; sees tonight's incidents |
-| `ack-incident` | on-call | picks an incident on the board and acks it — "I've got this one" |
+| `ack-incident` | on-call | opens an incident from the board and acks it in the panel — "I've got this one" |
 | `watch-board` | on-call | keeps the board open; it stays current without a reload |
 
 ## Requirements
 
 - **R1** New incidents appear live at the top of the list, newest first.
-- **R2** Each incident row has an **Ack** button. Ack sends the ack (`api.ack(id)`) and marks the row acked.
+- **R2** *(changed by product after the step-one review: Ack leaves the row)* A row has no Ack button. Clicking a row opens an incident panel that names the incident id, and **Ack** lives in the panel. Ack sends the ack (`api.ack(id)`) for the incident the panel names, and marks that row acked. The panel does not move the list, and new incidents keep appearing live at the top.
 - **R3** Show a loader until incidents load.
 - **R4** The board refreshes itself every 2 seconds while open.
 - **R5** Times show in the viewer's local time; day before month for EU locales (dd/mm).
@@ -29,8 +29,9 @@ what just broke and takes it.
 | `empty` | what shows when there are no incidents |
 | `incident-list` | the list |
 | `incident-row` | one incident row, with `data-id="<incident id>"` |
-| `ack` | the Ack button in a row |
-| `acked` | the acked mark in a row |
+| `incident-panel` | the panel for the selected incident; its text names the incident id (`data-id` carries it too) |
+| `panel-ack` | the Ack button inside the panel (replaces the row's `ack`, which is gone) |
+| `acked` | the acked mark in the acked incident's row |
 | `build-sha` | the sha in the footer |
 
 ## Done
