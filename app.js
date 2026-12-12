@@ -119,13 +119,16 @@ function render() {
   const sorted = [...incidents.values()].sort(
     (a, b) => new Date(b.openedAt) - new Date(a.openedAt),
   );
-  for (const i of sorted) {
-    if (!rows.has(i.id)) {
-      rows.set(i.id, makeRow(i));
-      if (acked.has(i.id)) markRowAcked(i.id);
-    }
+  // Only new rows are inserted; existing rows are never detached, so the row under the pointer stays put.
+  for (let k = sorted.length - 1; k >= 0; k--) {
+    const i = sorted[k];
+    if (rows.has(i.id)) continue;
+    const row = makeRow(i);
+    rows.set(i.id, row);
+    if (acked.has(i.id)) markRowAcked(i.id);
+    const next = k + 1 < sorted.length ? rows.get(sorted[k + 1].id) : null;
+    list.insertBefore(row, next);
   }
-  list.replaceChildren(...sorted.map((i) => rows.get(i.id)));
   empty.hidden = sorted.length > 0;
   showPanel();
 }
