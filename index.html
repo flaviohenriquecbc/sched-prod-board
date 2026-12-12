@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="build" content="0bb0fec9724f" />
+    <meta name="build" content="287e59bd4484" />
     <title>sched-prod · incidents</title>
     <link rel="stylesheet" href="style.css" />
     <script type="module" src="app.js"></script>
@@ -19,6 +19,15 @@
       <p class="status" role="status"></p>
       <ul data-testid="incident-list" class="list"></ul>
     </main>
-    <footer>sched-prod incident board · build <span data-testid="build-sha">0bb0fec9724f</span></footer>
+    <aside data-testid="incident-panel" class="panel" aria-label="Incident" hidden>
+      <button type="button" class="panel-close" aria-label="Close panel">×</button>
+      <h2 class="panel-id"></h2>
+      <p class="panel-sev"></p>
+      <p class="panel-what"></p>
+      <p class="panel-time"></p>
+      <button type="button" data-testid="panel-ack" class="panel-ack">Ack</button>
+      <p class="panel-note" role="status"></p>
+    </aside>
+    <footer>sched-prod incident board · build <span data-testid="build-sha">287e59bd4484</span></footer>
   </body>
 </html>

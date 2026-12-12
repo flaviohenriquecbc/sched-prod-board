@@ -5,10 +5,15 @@ const board = document.querySelector('[data-testid="board"]');
 const loader = document.querySelector('[data-testid="loader"]');
 const empty = document.querySelector('[data-testid="empty"]');
 const status = document.querySelector('.status');
+const panel = document.querySelector('[data-testid="incident-panel"]');
+const panelAck = document.querySelector('[data-testid="panel-ack"]');
+const panelNote = panel.querySelector('.panel-note');
 
 const REFRESH_MS = 2000;
 const incidents = new Map();
 const rows = new Map();
+const acked = new Set();
+let selectedId = null;
 
 const timeFmt = new Intl.DateTimeFormat(undefined, {
   day: '2-digit',
@@ -19,11 +24,48 @@ const timeFmt = new Intl.DateTimeFormat(undefined, {
   timeZoneName: 'short',
 });
 
+function ackedMark() {
+  const mark = document.createElement('span');
+  mark.dataset.testid = 'acked';
+  mark.className = 'acked';
+  mark.textContent = 'Acked';
+  return mark;
+}
+
+function markRowAcked(id) {
+  const action = rows.get(id)?.querySelector('.action');
+  if (action && !action.firstChild) action.append(ackedMark());
+}
+
+function showPanel() {
+  const i = incidents.get(selectedId);
+  panel.hidden = !i;
+  for (const [id, row] of rows) row.classList.toggle('selected', id === selectedId);
+  if (!i) return;
+  panel.dataset.id = i.id;
+  panel.querySelector('.panel-id').textContent = i.id;
+  panel.querySelector('.panel-sev').textContent = i.severity;
+  panel.querySelector('.panel-what').textContent = `${i.service} · ${i.region} · ${i.summary}`;
+  panel.querySelector('.panel-time').textContent = timeFmt.format(new Date(i.openedAt));
+  const done = acked.has(i.id);
+  panelAck.disabled = done;
+  panelAck.textContent = done ? 'Acked' : `Ack ${i.id}`;
+}
+
+function select(id) {
+  selectedId = id;
+  panelNote.textContent = '';
+  showPanel();
+}
+
 function makeRow(i) {
   const li = document.createElement('li');
   li.dataset.testid = 'incident-row';
   li.dataset.id = i.id;
   li.className = `row ${i.severity}`;
+  li.tabIndex = 0;
+  li.setAttribute('role', 'button');
+  li.setAttribute('aria-label', `Open incident ${i.id}`);
 
   const id = document.createElement('span');
   id.className = 'id';
@@ -43,38 +85,49 @@ function makeRow(i) {
 
   const action = document.createElement('span');
   action.className = 'action';
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.dataset.testid = 'ack';
-  btn.textContent = 'Ack';
-  btn.addEventListener('click', async () => {
-    btn.disabled = true;
-    try {
-      await ack(i.id);
-      const mark = document.createElement('span');
-      mark.dataset.testid = 'acked';
-      mark.className = 'acked';
-      mark.textContent = 'Acked';
-      action.replaceChildren(mark);
-    } catch (err) {
-      console.error(err);
-      btn.disabled = false;
-      status.textContent = `Ack failed for ${i.id}: ${err.message}`;
+
+  li.addEventListener('click', () => select(i.id));
+  li.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      select(i.id);
     }
   });
-  action.append(btn);
 
   li.append(id, sev, what, time, action);
   return li;
 }
 
+panelAck.addEventListener('click', async () => {
+  const id = selectedId;
+  if (!id || acked.has(id)) return;
+  panelAck.disabled = true;
+  try {
+    await ack(id);
+    acked.add(id);
+    markRowAcked(id);
+  } catch (err) {
+    console.error(err);
+    panelNote.textContent = `Ack failed for ${id}: ${err.message}`;
+  }
+  if (selectedId === id) showPanel();
+});
+
+panel.querySelector('.panel-close').addEventListener('click', () => select(null));
+
 function render() {
   const sorted = [...incidents.values()].sort(
     (a, b) => new Date(b.openedAt) - new Date(a.openedAt),
   );
-  for (const i of sorted) if (!rows.has(i.id)) rows.set(i.id, makeRow(i));
+  for (const i of sorted) {
+    if (!rows.has(i.id)) {
+      rows.set(i.id, makeRow(i));
+      if (acked.has(i.id)) markRowAcked(i.id);
+    }
+  }
   list.replaceChildren(...sorted.map((i) => rows.get(i.id)));
   empty.hidden = sorted.length > 0;
+  showPanel();
 }
 
 async function refresh() {
